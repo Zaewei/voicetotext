@@ -110,6 +110,15 @@
             z-index: 10; /* Ensure it stays above other content */
         }
 
+        /* FIX: A new centering container for the above-camera-btn */
+        #above-camera-wrapper {
+            width: 100%; /* Take full width */
+            max-width: 3xl; /* Match max width of the video container */
+            display: flex;
+            justify-content: center; /* Center the button horizontally */
+            margin-bottom: 10px; /* Space below the button */
+        }
+
         /* Reverting body background for clarity, as you had bg-gray-50 */
         body.bg-gray-50 {
              background-color: #f9fafb; /* Tailwind gray-50 */
@@ -121,6 +130,11 @@
 <body>
 
      <a href="https://detrafinal.flutterflow.app/" class="top-left-btn">Home</a>
+
+     <div id="above-camera-wrapper" class="w-full max-w-3xl">
+        <a href="https://zaewei.github.io/textsign/" class="above-camera-btn">Switch to Text</a>
+    </div>
+
 
     <h1 class="text-4xl font-extrabold main-title-color my-6 drop-shadow-lg">
         <span class="inline-block main-title-accent">🗣️</span>
