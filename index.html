@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASL Voice Interpreter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Define a custom color scheme for the light theme with Red Button */
+        :root {
+            /* Background and Base Text Colors */
+            --background-color: #ffffff; /* White background */
+            --light-gray: #f1f5f9; /* Tailwind bg-slate-100 (Light background for containers) */
+            --text-color: #1e293b; /* Tailwind text-slate-800 (Dark text on light background) */
+            
+            /* Accent Colors (Blue/Purple) */
+            --primary-accent: #6366f1; /* Tailwind text-indigo-500 (Primary Blue/Purple) */
+            --secondary-accent: #4f46e5; /* Tailwind text-indigo-600 (Title Accent for icon) */
+            
+            /* Button Color (Red) */
+            --button-color: #ef4444; /* Tailwind bg-red-500 */
+            --button-hover-color: #dc2626; /* Tailwind bg-red-600 */
+            
+            /* FIX: Defined the new Title Color for easy reference in CSS */
+            --title-color: #1e429f; /* Tailwind text-blue-800 (The requested color) */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center; /* Ensures the main button and content are centered horizontally */
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+
+        /* Speech Button Styling */
+        #speechButton {
+            padding: 1rem 2rem;
+            font-size: 1.125rem;
+            border-radius: 9999px; /* rounded-full */
+            border: none;
+            background: var(--button-color);
+            color: white; /* Button text is explicitly white */
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.5); /* Shadow matching red */
+            transition: background 0.3s, transform 0.1s, box-shadow 0.3s;
+        }
+
+        #speechButton:hover {
+            background: var(--button-hover-color);
+            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.7);
+        }
+
+        #speechButton:active {
+            transform: scale(0.98);
+        }
+
+        /* Custom style for the video container border (using primary indigo accent) */
+        #videoContainer {
+            border: 3px solid var(--primary-accent);
+            border-radius: 0.75rem; /* rounded-xl */
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.5);
+            /* Aspect Ratio box for the video */
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            padding-top: 56.25%; /* 16:9 Aspect Ratio */
+            height: 0;
+            overflow: hidden;
+            background-color: var(--light-gray); /* Light gray background for video area */
+        }
+
+        #signVideo {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        /* Ensure the main heading text is the requested blue/purple shade */
+        .main-title-accent {
+            color: var(--secondary-accent); /* Darker Indigo/Purple for the Icon */
+        }
+        
+        /* FIX: New style for the main title text to use the blue-800 color */
+        .main-title-color {
+            color: var(--title-color);
+        }
+
+         /* New buttons styling */
+        .top-left-btn {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: #1e293b; /* Dark Blue/Gray */
+            color: #ffffff; /* FIX: Changed to White */
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            z-index: 10; /* Ensure it stays above other content */
+        }
+
+        /* Reverting body background for clarity, as you had bg-gray-50 */
+        body.bg-gray-50 {
+             background-color: #f9fafb; /* Tailwind gray-50 */
+        }
+
+    </style>
+</head>
+
+<body>
+
+     <a href="https://detrafinal.flutterflow.app/" class="top-left-btn">Home</a>
+
+    <h1 class="text-4xl font-extrabold main-title-color my-6 drop-shadow-lg">
+        <span class="inline-block main-title-accent">🗣️</span>
+        Voice to Sign Interpreter
+    </h1>
+
+    <div class="w-full max-w-2xl bg-slate-100 p-6 rounded-xl shadow-lg border border-indigo-500 mb-8">
+        <h2 class="text-xl font-bold main-title-accent mb-2">Recognized Text:</h2>
+        <p id="textDisplay"
+            class="min-h-12 bg-white p-4 rounded-lg text-2xl font-mono text-green-600 text-center font-extrabold border border-slate-300">
+            Tap the microphone to speak...
+        </p>
+    </div>
+
+    <button id="speechButton" class="mb-4 transition duration-300">
+        Tap to Speak
+    </button>
+    
+    <div id="status" class="text-base text-indigo-500 mb-6">Ready.</div>
+
+
+    <div class="w-full max-w-2xl flex flex-col items-center">
+        <div id="videoContainer" class="mb-4">
+            <iframe id="signVideo" src="" frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen style="display:none;" referrerpolicy="no-referrer"></iframe>
+        </div>
+
+        <div id="notfound" class="text-lg text-red-600 font-semibold mb-4" style="display:none;">
+            ❌ Sign not found for that word/phrase.
+        </div>
+    </div>
+
+
+    <script>
+        // --- Sign Language Video Data ---
+        const signVideos = {
+            "hello": "https://www.youtube.com/embed/FVjpLa8GqeM?autoplay=1",
+            "thank you": "https://www.youtube.com/embed/IvRwNLNR4_w?autoplay=1",
+            "agree": "https://www.youtube.com/embed/mfgzZNvZo9w?autoplay=1",
+            "disagree": "https://www.youtube.com/embed/_sQbTlIJZuc?autoplay=1",
+            "i love you": "https://www.youtube.com/embed/rwBDGMQmmXk?autoplay=1",
+            "yes": "https://www.youtube.com/embed/2_XzXg4P-tI?autoplay=1",
+            "no": "https://www.youtube.com/embed/6iWvQyqjM4I?autoplay=1",
+            "sorry": "https://www.youtube.com/embed/bS7h3Yd-lD8?autoplay=1"
+        };
+
+        // --- DOM Elements ---
+        const speechButton = document.getElementById('speechButton');
+        const textDisplay = document.getElementById('textDisplay');
+        const video = document.getElementById('signVideo');
+        const notfound = document.getElementById('notfound');
+        const statusDiv = document.getElementById('status');
+        
+        // --- Speech Recognition Setup ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+        let isListening = false;
+        
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.interimResults = false; 
+            recognition.lang = 'en-US'; 
+
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript.toLowerCase().trim();
+                textDisplay.textContent = transcript;
+                findAndShowSign(transcript);
+                
+                isListening = false;
+                speechButton.textContent = 'Tap to Speak';
+                statusDiv.textContent = 'Recognition finished.';
+            };
+
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error:', event.error);
+                const errorMsg = event.error === 'no-speech' ? 'No speech detected.' : 'Error: ' + event.error;
+                statusDiv.textContent = errorMsg + ' Tap to try again.';
+                isListening = false;
+                speechButton.textContent = 'Tap to Speak';
+                clearVideoAndText('Speech Error');
+            };
+
+            recognition.onend = function() {
+                 if (isListening) {
+                    isListening = false;
+                    speechButton.textContent = 'Tap to Speak';
+                    statusDiv.textContent = 'Ready.';
+                 }
+            };
+
+            // --- Event Listener for the Button ---
+            speechButton.addEventListener('click', () => {
+                if (isListening) {
+                    recognition.stop();
+                    isListening = false;
+                    speechButton.textContent = 'Tap to Speak';
+                    statusDiv.textContent = 'Stopped.';
+                } else {
+                    try {
+                        recognition.start();
+                        isListening = true;
+                        speechButton.textContent = '...LISTENING...';
+                        statusDiv.textContent = 'Speak clearly now!';
+                        clearVideoAndText('Listening...');
+                    } catch (e) {
+                        console.error("Recognition start failed:", e);
+                        statusDiv.textContent = 'Error starting recognition. Check microphone permissions.';
+                        isListening = false;
+                        speechButton.textContent = 'Tap to Speak';
+                    }
+                }
+            });
+
+        } else {
+            // Fallback for unsupported browser/WebView
+            textDisplay.textContent = 'Speech Recognition Not Supported';
+            speechButton.style.display = 'none';
+            statusDiv.textContent = 'The Web Speech API is not supported in this environment.';
+        }
+        
+        // --- Core Logic Functions ---
+        function clearVideoAndText(message) {
+             video.src = "";
+             video.style.display = "none";
+             notfound.style.display = "none";
+             textDisplay.textContent = message;
+        }
+
+        function findAndShowSign(text) {
+            const cleanedText = text.toLowerCase().trim();
+
+            if (signVideos[cleanedText]) {
+                video.src = signVideos[cleanedText]; 
+                video.style.display = "block";
+                notfound.style.display = "none";
+                statusDiv.textContent = `Displaying sign for: "${cleanedText}"`;
+            } else {
+                video.src = ""; 
+                video.style.display = "none";
+                notfound.style.display = "block";
+                statusDiv.textContent = `Sign not found. Try a single word like "hello" or "sorry".`;
+            }
+        }
+    </script>
+</body>
+
+</html>
